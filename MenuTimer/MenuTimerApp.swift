@@ -5,6 +5,8 @@ import Combine
 @main
 struct MenuTimerApp: App {
     @StateObject private var timerManager = TimerManager()
+    @State private var isAddingCustom = false
+    @State private var customMinutesText = ""
     
     var body: some Scene {
         MenuBarExtra {
@@ -17,7 +19,7 @@ struct MenuTimerApp: App {
                     Divider()
                 }
                 
-                // Danh sách các mốc thời gian
+                // Danh sách các mốc thời gian cố định
                 ForEach([1, 3, 5, 10, 15, 20, 30, 45, 60], id: \.self) { min in
                     Button(action: {
                         timerManager.addTimer(minutes: min)
@@ -27,23 +29,52 @@ struct MenuTimerApp: App {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .focusable(false) // Tắt Focus Ring màu xanh
                 }
                 
                 Divider()
-                Button("+") {
-                    // TODO: Xử lý nhập thời gian tuỳ chỉnh
+                
+                // Khối xử lý nhập thời gian tuỳ chỉnh (+)
+                if isAddingCustom {
+                    HStack(spacing: 6) {
+                        TextField("Số phút", text: $customMinutesText)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 70)
+                            .onSubmit {
+                                addCustomTimer()
+                            }
+                        
+                        Button("Thêm") {
+                            addCustomTimer()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                        
+                        Button("✕") {
+                            isAddingCustom = false
+                            customMinutesText = ""
+                        }
+                        .buttonStyle(.plain)
+                        .focusable(false)
+                    }
+                } else {
+                    Button("+ Tùy chỉnh...") {
+                        isAddingCustom = true
+                    }
+                    .buttonStyle(.plain)
+                    .focusable(false) // Tắt Focus Ring màu xanh
                 }
-                .buttonStyle(.plain)
                 
                 Divider()
                 Button("Quit") {
                     NSApplication.shared.terminate(nil)
                 }
                 .buttonStyle(.plain)
+                .focusable(false) // Tắt Focus Ring màu xanh
                 .keyboardShortcut("q")
             }
             .padding(10)
-            .frame(width: 180)
+            .frame(width: 190)
             
         } label: {
             if let shortest = timerManager.shortestTimer {
@@ -52,7 +83,16 @@ struct MenuTimerApp: App {
                 Image(systemName: "stopwatch")
             }
         }
-        .menuBarExtraStyle(.window) // Chuyển sang Window style để hỗ trợ bố cục SwiftUI chuẩn (HStack)
+        .menuBarExtraStyle(.window)
+    }
+    
+    // Hàm thêm Timer tuỳ chỉnh từ ô nhập liệu
+    private func addCustomTimer() {
+        if let mins = Int(customMinutesText), mins > 0 {
+            timerManager.addTimer(minutes: mins)
+            customMinutesText = ""
+            isAddingCustom = false
+        }
     }
     
     // Render View (chữ đếm ngược + viền chữ nhật) thành NSImage cho MenuBarExtra
@@ -98,11 +138,13 @@ struct ActiveTimerView: View {
                 timer.isPaused.toggle()
             }
             .buttonStyle(.plain)
+            .focusable(false)
             
             Button("❌") {
                 manager.cancelTimer(id: timer.id)
             }
             .buttonStyle(.plain)
+            .focusable(false)
         }
     }
 }

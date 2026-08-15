@@ -5,77 +5,10 @@ import Combine
 @main
 struct MenuTimerApp: App {
     @StateObject private var timerManager = TimerManager()
-    @State private var isAddingCustom = false
-    @State private var customMinutesText = ""
     
     var body: some Scene {
         MenuBarExtra {
-            VStack(alignment: .leading, spacing: 6) {
-                // Danh sách các timer đang chạy
-                if !timerManager.timers.isEmpty {
-                    ForEach(timerManager.timers) { timer in
-                        ActiveTimerView(timer: timer, manager: timerManager)
-                    }
-                    Divider()
-                }
-                
-                // Danh sách các mốc thời gian cố định
-                ForEach([1, 3, 5, 10, 15, 20, 30, 45, 60], id: \.self) { min in
-                    Button(action: {
-                        timerManager.addTimer(minutes: min)
-                    }) {
-                        Text(min == 60 ? "1 hr" : "\(min) min")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .focusable(false) // Tắt Focus Ring màu xanh
-                }
-                
-                Divider()
-                
-                // Khối xử lý nhập thời gian tuỳ chỉnh (+)
-                if isAddingCustom {
-                    HStack(spacing: 6) {
-                        TextField("Số phút", text: $customMinutesText)
-                            .textFieldStyle(.roundedBorder)
-                            .frame(width: 70)
-                            .onSubmit {
-                                addCustomTimer()
-                            }
-                        
-                        Button("Thêm") {
-                            addCustomTimer()
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
-                        
-                        Button("✕") {
-                            isAddingCustom = false
-                            customMinutesText = ""
-                        }
-                        .buttonStyle(.plain)
-                        .focusable(false)
-                    }
-                } else {
-                    Button("+ Tùy chỉnh...") {
-                        isAddingCustom = true
-                    }
-                    .buttonStyle(.plain)
-                    .focusable(false) // Tắt Focus Ring màu xanh
-                }
-                
-                Divider()
-                Button("Quit") {
-                    NSApplication.shared.terminate(nil)
-                }
-                .buttonStyle(.plain)
-                .focusable(false) // Tắt Focus Ring màu xanh
-                .keyboardShortcut("q")
-            }
-            .padding(10)
-            .frame(width: 190)
-            
+            MenuView(timerManager: timerManager)
         } label: {
             if let shortest = timerManager.shortestTimer {
                 timerIconImage(for: shortest.timeString)
@@ -84,15 +17,6 @@ struct MenuTimerApp: App {
             }
         }
         .menuBarExtraStyle(.window)
-    }
-    
-    // Hàm thêm Timer tuỳ chỉnh từ ô nhập liệu
-    private func addCustomTimer() {
-        if let mins = Int(customMinutesText), mins > 0 {
-            timerManager.addTimer(minutes: mins)
-            customMinutesText = ""
-            isAddingCustom = false
-        }
     }
     
     // Render View (chữ đếm ngược + viền chữ nhật) thành NSImage cho MenuBarExtra
@@ -121,6 +45,105 @@ struct MenuTimerApp: App {
     }
 }
 
+// MARK: - Menu View (Giao diện chính tách rời để quản lý đóng/mở)
+struct MenuView: View {
+    @ObservedObject var timerManager: TimerManager
+    @Environment(\.dismiss) private var dismiss
+    
+    @State private var isAddingCustom = false
+    @State private var customMinutesText = ""
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            
+            // Danh sách các timer đang chạy
+            if !timerManager.timers.isEmpty {
+                ForEach(timerManager.timers) { timer in
+                    ActiveTimerView(timer: timer, manager: timerManager)
+                }
+                Divider()
+            }
+            
+            // Danh sách các mốc thời gian cố định
+            ForEach([1, 3, 5, 10, 15, 20, 30, 45, 60], id: \.self) { min in
+                Button(action: {
+                    timerManager.addTimer(minutes: min)
+                    dismiss()
+                }) {
+                    Text(min == 60 ? "1 hr" : "\(min) min")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .focusable(false)
+                .onHover { isHovered in
+                    if isHovered { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+                }
+            }
+            
+            Divider()
+            
+            // Khối xử lý nhập thời gian tuỳ chỉnh (+)
+            if isAddingCustom {
+                HStack(spacing: 6) {
+                    TextField("Số phút", text: $customMinutesText)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 70)
+                        .onSubmit { addCustomTimer() }
+                    
+                    Button("Thêm") { addCustomTimer() }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .onHover { isHovered in
+                        if isHovered { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+                    }
+                    
+                    Button("✕") {
+                        isAddingCustom = false
+                        customMinutesText = ""
+                    }
+                    .buttonStyle(.plain)
+                    .focusable(false)
+                    .onHover { isHovered in
+                        if isHovered { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+                    }
+                }
+            } else {
+                Button("+ Tùy chỉnh...") {
+                    isAddingCustom = true
+                }
+                .buttonStyle(.plain)
+                .focusable(false)
+                .onHover { isHovered in
+                    if isHovered { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+                }
+            }
+            
+            Divider()
+            Button("Quit") {
+                NSApplication.shared.terminate(nil)
+            }
+            .buttonStyle(.plain)
+            .focusable(false)
+            .keyboardShortcut("q")
+            .onHover { isHovered in
+                if isHovered { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+            }
+        }
+        .padding(10)
+        .frame(width: 190)
+    }
+    
+    private func addCustomTimer() {
+        if let mins = Int(customMinutesText), mins > 0 {
+            timerManager.addTimer(minutes: mins)
+            customMinutesText = ""
+            isAddingCustom = false
+            dismiss()
+        }
+    }
+}
+
 // MARK: - Views
 struct ActiveTimerView: View {
     @ObservedObject var timer: TimerModel
@@ -139,12 +162,23 @@ struct ActiveTimerView: View {
             }
             .buttonStyle(.plain)
             .focusable(false)
+            .onHover { isHovered in
+                if isHovered { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+            }
             
             Button("❌") {
                 manager.cancelTimer(id: timer.id)
             }
             .buttonStyle(.plain)
             .focusable(false)
+            .onHover { isHovered in
+                if isHovered { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+            }
+        }
+        // Thêm hiệu ứng con trỏ bàn tay khi rê chuột vào toàn bộ hàng active timer
+        .contentShape(Rectangle())
+        .onHover { isHovered in
+            if isHovered { NSCursor.pointingHand.push() } else { NSCursor.pop() }
         }
     }
 }
@@ -172,6 +206,7 @@ class TimerModel: Identifiable, ObservableObject {
 class TimerManager: ObservableObject {
     @Published var timers: [TimerModel] = []
     private var globalTimer: Timer?
+    private var audioPlayer: AVAudioPlayer?
     
     func addTimer(minutes: Int) {
         timers.append(TimerModel(minutes: minutes))
@@ -227,10 +262,19 @@ class TimerManager: ObservableObject {
     }
     
     private func playAlertSound() {
-        for i in 0..<5 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i)) {
-                NSSound(named: "Glass")?.play()
-            }
+        guard let url = Bundle.main.url(forResource: "alert", withExtension: "mp3") else {
+            print("Không tìm thấy tệp alert.mp3 trong dự án.")
+            return
+        }
+        
+        do {
+            audioPlayer = try AVAudioPlayer(contentsOf: url)
+            audioPlayer?.volume = 1.0
+            audioPlayer?.numberOfLoops = 1
+            audioPlayer?.prepareToPlay()
+            audioPlayer?.play()
+        } catch {
+            print("Lỗi phát nhạc: \(error.localizedDescription)")
         }
     }
 }

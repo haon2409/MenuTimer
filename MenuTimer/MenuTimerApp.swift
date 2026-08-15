@@ -109,7 +109,7 @@ struct MenuView: View {
                     }
                 }
             } else {
-                Button("+ Tùy chỉnh...") {
+                Button("+") {
                     isAddingCustom = true
                 }
                 .buttonStyle(.plain)

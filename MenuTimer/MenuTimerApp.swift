@@ -13,10 +13,31 @@ struct MenuTimerApp: App {
             if let shortest = timerManager.shortestTimer {
                 timerIconImage(for: shortest.timeString)
             } else {
-                Image(systemName: "stopwatch")
+                systemIconImage(named: "stopwatch")
             }
         }
         .menuBarExtraStyle(.window)
+    }
+    
+    // Render icon đồng hồ màu vàng (trạng thái chờ) - Tùy chỉnh size và frame tại đây
+    @MainActor
+    private func systemIconImage(named name: String) -> Image {
+        let view = ZStack {
+            Image(systemName: name)
+                .font(.system(size: 16, weight: .regular)) // Chỉnh độ to của icon tại đây
+                .foregroundColor(.yellow)
+        }
+        .frame(width: 26, height: 18) // Chỉnh kích thước khung chứa tại đây
+        
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = NSScreen.main?.backingScaleFactor ?? 2.0
+        
+        if let nsImage = renderer.nsImage {
+            nsImage.isTemplate = false
+            return Image(nsImage: nsImage)
+        }
+        
+        return Image(systemName: name)
     }
     
     // Render View (chữ đếm ngược + viền chữ nhật) thành NSImage cho MenuBarExtra
@@ -175,7 +196,6 @@ struct ActiveTimerView: View {
                 if isHovered { NSCursor.pointingHand.push() } else { NSCursor.pop() }
             }
         }
-        // Thêm hiệu ứng con trỏ bàn tay khi rê chuột vào toàn bộ hàng active timer
         .contentShape(Rectangle())
         .onHover { isHovered in
             if isHovered { NSCursor.pointingHand.push() } else { NSCursor.pop() }
